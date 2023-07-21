@@ -1,4 +1,4 @@
-log/* 
-how-to/
-cv/
+how-to
+cv
 *.log
+.DS_Store
