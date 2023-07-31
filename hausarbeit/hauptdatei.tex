@@ -22,6 +22,8 @@
 \usepackage{pdflscape}
 \usepackage{float}
 \usepackage{dirtree}
+\usepackage{subcaption}
+\usepackage{enumitem}
 
 % Booktabs Tabellen
 \usepackage{tabularray}
@@ -153,7 +155,7 @@
 \usepackage[printonlyused, smaller, withpage]{acronym}
 
 % Erzeugt Inhaltsverzeichnis mit Querverweisen zu den Abschnitten (PDF Version)
-\usepackage[bookmarksnumbered,hyperfootnotes=false]{hyperref}
+\usepackage[bookmarksnumbered,hyperfootnotes=false,hypertexnames=false]{hyperref}
 \hypersetup{
     colorlinks=true,
     linkcolor=black,
@@ -193,6 +195,8 @@ autocite=inline,
 %]{biblatex}
 %\addbibresource{bibtex/hauptdatei.bib}
 
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                 %                    
 %                    Definition Deckblatt                         %

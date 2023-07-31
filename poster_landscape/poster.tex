@@ -13,6 +13,7 @@
 \usepackage{tcolorbox}
 \usepackage{blindtext}
 \usepackage{float}
+\usepackage{subcaption}
 
 % Keine floats in andere Sections
 \usepackage[section]{placeins}
@@ -45,6 +46,9 @@ autocite=inline,
 ]{biblatex}
 \addbibresource{bibtex/poster.bib}
 
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+
 % Paket für Zeilenabstand
 \usepackage{setspace}
 
@@ -55,7 +59,7 @@ autocite=inline,
 \usepackage{makeidx}
 
 % Erzeugt Inhaltsverzeichnis mit Querverweisen zu den Abschnitten (PDF Version)
-\usepackage[bookmarksnumbered,hyperfootnotes=false]{hyperref}
+\usepackage[bookmarksnumbered,hyperfootnotes=false,hypertexnames=false]{hyperref}
 \hypersetup{
   colorlinks=true,
   linkcolor=black,
