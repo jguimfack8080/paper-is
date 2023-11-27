@@ -113,6 +113,10 @@
 \newcommand*\tocentrysectionformat[1]{{\rmfamily\bfseries#1}}
 \RedeclareSectionCommands
   [tocentryformat=\tocentrysectionformat,tocpagenumberformat=\tocentrysectionformat]{section}  
+  
+\DeclareTOCStyleEntries[
+  pagenumberbox=\hbox,
+  dynnumwidth]{tocline}{chapter,section,subsection,subsubsection,paragraph,subparagraph,figure,table}
 
 % Für schönere Listings
 \usepackage[outputdir=log, newfloat,]{minted}
