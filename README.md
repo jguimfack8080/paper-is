@@ -12,7 +12,7 @@ Download (cli)
 
 
 ```bash
-wget https://gitlab.informatik.hs-bremerhaven.de/flignitz/latex_vorlagen/-/archive/1.0/latex_vorlagen-1.0.tar
+wget https://gitlab.informatik.hs-bremerhaven.de/flignitz/latex_vorlagen/-/archive/1.0/latex_vorlagen-1.2.tar
 ```
 <center>
 tar entpacken
@@ -20,5 +20,5 @@ tar entpacken
 
 
 ```bash
-tar -xf latex_vorlagen-1.0.tar
+tar -xf latex_vorlagen-1.2.tar
 ```
