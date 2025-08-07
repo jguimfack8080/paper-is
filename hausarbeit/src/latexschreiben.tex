@@ -14,8 +14,7 @@ Gerade jetzt, wo er das Ding seines Lebens gedreht hatte
 und mit der Beute verschwinden wollte!
 
 Der oben stehende Text sieht in der \texttt{.tex} Datei folgendermaßen aus:
-%\newpage
-%\vspace*{-1cm}
+\enlargethispage{4\baselineskip}
 \begin{code}{Textbeispiel}{textbeispiel}
 	\begin{minted}{latex}
 		Er hörte leise Schritte hinter sich. 
@@ -27,7 +26,6 @@ Der oben stehende Text sieht in der \texttt{.tex} Datei folgendermaßen aus:
 		und mit der Beute verschwinden wollte! 
 	\end{minted}
 \end{code}
-
 Wir sehen, der Inhalt der beiden Ansichten ist identisch, das Layout jedoch
 nicht. In der Datei ist der Text auf sieben Zeilen verteilt, im fertigen
 Dokument wird allerdings nicht automatisch ein Umbruch eingefügt. Einen solchen
@@ -67,7 +65,7 @@ Wenn Text erst einmal unformatiert ausgegeben wird, dann müssen wir uns auch
 Gedanken machen, wie wir Überschriften darstellen können. Überschriften werden
 grundsätzlich mittels des Befehls \texttt{\textbackslash section\{Überschrift\}}
 realisiert.
-
+\newpage
 \begin{figure}[!ht]
 	\centering
 	\includegraphics[width=0.8\textwidth]{src/abbildungen/section.png}
@@ -124,9 +122,8 @@ der über Befehle nach oben oder unten abgewichen werden kann.
 		\textbackslash Huge         & \LARGE{noch riesiger}       \\ \bottomrule
 	\end{longtblr}
 \end{center}
-
+\pagebreak
 Damit sieht unser eingerückter Text als \LaTeX~Code folgendermaßen aus:
-
 \begin{code}{Textbeispiel 3}{textbeispiel3}
 	\begin{minted}{latex}
 		\begin{quote}
@@ -161,7 +158,6 @@ dargestellt werden können.
 		\textbackslash grqq\{\}        & \grqq{}          \\ \bottomrule
 	\end{longtblr}
 \end{center}
-%\vspace*{0.5cm}
 
 Grund ist, dass alle diese Zeichen in \LaTeX~eine eigene Bedeutung haben.
 Entsprechend muss unterschieden werden können, ob wir einen \LaTeX~Befehl
@@ -252,7 +248,7 @@ die Abbildung von \LaTeX~gesetzt wird, begrenzt. Werden die
 gesetzt, sollte die Abbildung an der exakten Stelle aus dem Code erscheinen.
 Wird zusätzlich noch Fließtext in den Bereich aufgenommen, wird die Abbildung
 innerhalb dieses Bereiches inkl. des Fließtextes optimal gesetzt.
-
+\pagebreak
 \begin{code}{Beispiel FloatBarrier}{beispielFloatBarrier}
 	\begin{minted}{latex}
 		\FloatBarrier
@@ -287,7 +283,6 @@ im fertigen Dokument erscheinen.
 		im übel beleumundeten Hafenviertel? Gerade jetzt, wo 
 		er das Ding seines Lebens gedreht hatte und mit der 
 		Beute verschwinden wollte!
-
 		\FloatBarrier
 		\begin{figure}[!ht]
 			\includegraphics[width=0.8\textwidth]{abbildungen/Logo.png}
@@ -298,9 +293,9 @@ im fertigen Dokument erscheinen.
 	\end{minted}
 \end{code}
 
-Auch für Tabellen existiert eine Floatumgebung, welche jedoch in diesem
+Auch für Tabellen existiert eine Floatumgebung, welche in diesem
 Template nicht genutzt wird. Die Floatumgebung für Tabellen wird mit
-\texttt{\textbackslash begin\{table\}} eingeleitet und entsprechend beendet.
+\texttt{\textbackslash begin\{table\}} eingeleitet und üblich beendet.
 
 \subsection{Abbildungen}\label{abbildungen}
 
@@ -418,21 +413,20 @@ und Labels.
 				Überschrift 1 & Überschrift 2	\\ \midrule
 				Wert 1.1   & Wert 1.2       	\\ \cmidrule{1-2}
 				Wert 2.1   & Wert 2.2       	\\ \cmidrule{1-2}
-				Wert 3.1   & Wert 3.2       	\\ \cmidrule{1-2}
-				Wert 4.1   & Wert 4.2       	\\ \cmidrule{1-2}
-				Wert 5.1   & Wert 5.2       	\\ \bottomrule
+				Wert 3.1   & Wert 3.2       	\\ \bottomrule
 			\end{talltblr}
 		\end{center}
 	\end{minted}
 \end{code}
-
 In diesem Beispiel wird zu Beginn eine \texttt{center} Umgebung eingeleitet,
 dies tue ich in fast allen Fällen, da Tabellen in den meisten Fällen zentriert
 dargestellt werden sollen, dennoch ist dies natürlich optional. Erst jetzt
 folgt die eigentliche Tabellenumgebung \texttt{talltblr}. Auf diese folgt in den
 eckigen Klammern die Definition der Caption und des Labels. In den geschweiften
 Klammern definieren wir nun das Layout der Spalten, an dieser Stelle beginnt es
-etwas kompliziert zu werden.\\ Die Angabe \texttt{colspec=\{X[c,m] X[c,m]\}}
+etwas kompliziert zu werden.
+
+Die Angabe \texttt{colspec=\{X[c,m] X[c,m]\}}
 definiert zwei Spalten, wobei Spalten vom Typ X für Spalten mit fester Breite
 und automatischem Zeilenumbruch stehen. Der Wert \texttt{c} steht für eine
 vertikal und die Angabe \texttt{m} für eine horizontal zentrierte Ausrichtung
@@ -446,9 +440,7 @@ Aus dem Code aus Listing~\ref{beispieltabellencodeeins} ergibt sich folgende Tab
 		Überschrift 1 & Überschrift 2 \\ \midrule
 		Wert 1.1      & Wert 1.2      \\ \cmidrule{1-2}
 		Wert 2.1      & Wert 2.2      \\ \cmidrule{1-2}
-		Wert 3.1      & Wert 3.2      \\ \cmidrule{1-2}
-		Wert 4.1      & Wert 4.2      \\ \cmidrule{1-2}
-		Wert 5.1      & Wert 5.2      \\ \bottomrule
+		Wert 3.1      & Wert 3.2      \\ \bottomrule
 	\end{talltblr}
 \end{center}
 
@@ -504,7 +496,7 @@ Es fällt auf, dass die ersten beiden Spalten eigentlich deutlich weniger Platz
 bräuchten, als sie einnehmen. Dies liegt daran, dass die zur Verfügung stehende
 Fläche unter allen Spalten gleich aufgeteilt wird. Dieses Verhalten können wir
 anpassen, indem wir den Spalten ein Größenverhältnis zueinander zuweisen:
-
+\pagebreak
 \begin{code}{Beispiecode für Tabelle mit drei Spalten und angepasster Spaltenbreite}{beispieltabellencodedrei}
 	\begin{minted}{latex}
 	\begin{center}

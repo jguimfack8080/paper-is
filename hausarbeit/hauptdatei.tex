@@ -8,6 +8,7 @@
 \DocumentMetadata{
     pdfversion=2.0,
     pdfstandard=A-4,
+    lang=de,
 }
 
 % Festlegung des Allgemeinen Dokumentenformat
@@ -19,17 +20,18 @@
 
 % Keine floats in andere Sections
 \usepackage[section]{placeins}
-
 % Weitere Pakete
 \usepackage{microtype}
 \usepackage{caption}
-\usepackage{fontspec}
+\captionsetup[listing]{
+  aboveskip=0.25cm, % Abstand direkt vor dem Float
+  belowskip=0.2cm  % Abstand direkt nach dem Float
+}
 \usepackage{pdflscape}
 \usepackage{float}
 \usepackage{dirtree}
 \usepackage{subcaption}
 \usepackage{enumitem}
-
 % Booktabs Tabellen
 \usepackage{tabularray}
 \UseTblrLibrary{booktabs}
@@ -58,7 +60,7 @@
 \clearpairofpagestyles
 
 % Schriftart 
-\usepackage{lmodern}
+\usepackage{fontspec}
 \setmainfont{TeX Gyre Termes}
 \setsansfont{TeX Gyre Adventor}
 
@@ -125,7 +127,7 @@
   dynnumwidth]{tocline}{chapter,section,subsection,subsubsection,paragraph,subparagraph,figure,table}
 
 % Für schönere Listings
-\usepackage[newfloat,]{minted}
+\usepackage[newfloat]{minted}
 \setminted{
   frame=lines,
   framesep=2mm,
@@ -136,22 +138,25 @@
   breaklines=true,
   breakanywhere=true,
   autogobble,
-  tabsize=2
+  tabsize=2,
+  listparameters=
+    \setlength{\topsep}{0pt}
+    \setlength{\partopsep}{0pt}
+    \setlength{\parsep}{0pt}
 }
-\setmintedinline{}
+
+%% Mehrzeilige inline Codeblöcke können nur mit bgcolor=none umgesetzt werden.
+\setmintedinline{breakanywhere=false, breaklines=true, bgcolor=LightGray}
 
 % Keine Floats bei Listings
 \newenvironment{code}[2]
   {\captionsetup{type=listing}
   \providecommand{\captiontitle}{#1}
   \providecommand{\labeltitle}{#2}
-  \vspace*{0.3cm}
   }
   {
-  \vspace*{-0.8cm}
   \caption{\captiontitle}
   \label{\labeltitle}
-  \vspace*{0.35cm}
   }
 \SetupFloatingEnvironment{listing}{}
 

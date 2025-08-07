@@ -32,7 +32,7 @@ lohnt sich allemal. Ebenso werden nicht, wie aus Word bekannt, Seitenränder
 festgelegt, sondern Anhand des sog. Satzspiegels eine optimale Verteilung von
 Text zu Seitengröße ermittelt. Hierfür dient die Angabe \texttt{DIV=12}, auch
 hier empfehlt sich die Dokumentation der KOMA-Script Klassen.\\ Zu Beginn sollte
-die \texttt{documentclass} unverändert bleiben, kann jedoch mit einiger Erfahrung an die 
+die \texttt{documentclass} unverändert bleiben, kann jedoch mit einiger Erfahrung an die
 eigenen Bedürfnisse angepasst werden. Auf die
 \texttt{documentclass} folgt das Einbinden von Packages durch den Befehl
 \texttt{\textbackslash usepackage}. Für die Darstellung der Verzeichnisstruktur
@@ -40,32 +40,36 @@ in Abbildung~\ref{dirtree} wird bspw. das Package \texttt{dirtree} genutzt.
 Einige Packages sind in der \texttt{hauptdatei.tex} mit kurzen Kommentaren
 versehen. Auch zu den Packages finden sich
 \href{https://www.ctan.org}{Dokumentation}, welche immer wieder zurate
-gezogen werden können und sollten. Neben der Einbindung der Packages können 
-diese auch direkt definiert werden. So wird z. B. das Package \texttt{minted} 
-für die Darstellung von Quellcode (siehe z. B. Listing~\ref{documentclass}) 
+gezogen werden können und sollten. Neben der Einbindung der Packages können
+diese auch direkt definiert werden. So wird z. B. das Package \texttt{minted}
+für die Darstellung von Quellcode (siehe z. B. Listing~\ref{documentclass})
 genutzt und das Layout direkt in der Präambel festgelegt:
 
 \begin{code}{Package Definition}{packagedefinition}
 	\begin{minted}{latex}
-	\usepackage[outputdir=log, newfloat]{minted}
+	\usepackage[newfloat]{minted}
 	\setminted{
-	  frame=lines,
-	  framesep=2mm,
-	  baselinestretch=1.2,
-	  bgcolor=LightGray,
-	  fontsize=\footnotesize,
-	  linenos,
-	  breaklines=true,
-	  breakanywhere=true,
-	  autogobble,
-	  tabsize=2
-	}
+		frame=lines,
+		framesep=2mm,
+		baselinestretch=1.2,
+		bgcolor=LightGray,
+		fontsize=\footnotesize,
+		linenos,
+		breaklines=true,
+		breakanywhere=true,
+		autogobble,
+		tabsize=2,
+		listparameters=
+		\setlength{\topsep}{0pt}
+		\setlength{\partopsep}{0pt}
+		\setlength{\parsep}{0pt}
+}
 	\end{minted}
 \end{code}
 
 Ich werde an dieser Stelle nicht auf einzelne Packages und Einstellungen
 eingehen, empfehle für einen genauen Einblick aber ausdrücklich die einzelnen
-Dokumentationen. Auch hier gilt, dass die üblicherweise gebrauchten Packages 
+Dokumentationen. Auch hier gilt, dass die üblicherweise gebrauchten Packages
 eingebunden und definiert sind und nur in Sonderfällen zusätzliche Packages
 gebraucht werden.
 
@@ -165,15 +169,7 @@ eine Autor:in haben, können die Werte für weitere Autor:innen direkt in der
 Präambel gesetzt werden, müssen jedoch zusätzlich in der \texttt{deckbatt.tex}
 einkommentiert werden.
 
-%\begin{code}{Angabe zusätzlicher Autor:innen in deckblatt.tex}{authorsdeckblatt}
-%	\begin{minted}{latex}
-%		%\secondauthor
-%		%\thirdauthor
-%		%\fourthauthor
-%		%\fifthauthor
-%	\end{minted}
-%\end{code}
-\newpage
+\pagebreak
 Aus den in dem Listing~\ref{definitiondeckblatt}
 gewählten Einstellungen ergibt sich folgendes Deckblatt:
 
@@ -220,8 +216,8 @@ Daraus ergibt sich, wie in diesem Dokument zu sehen, eine Kopfzeile, welche die
 Überschrift (\texttt{section}) oder den Unterabschnitt (\texttt{subsection})
 enthält und durch eine Linie abgegrenzt wird. Dabei wird immer nur die
 \texttt{section} bzw. \texttt{subsection} aufgeführt, welche als Erstes auf der
-Seite beginnt. Es existieren hier einige mögliche Definitionen, welche 
-in der Dokumentation des Packages \texttt{scrlayer-scrpage} nachgelesen werden 
+Seite beginnt. Es existieren hier einige mögliche Definitionen, welche
+in der Dokumentation des Packages \texttt{scrlayer-scrpage} nachgelesen werden
 können. Die Fußzeile wird schlicht mit der aktuellen Seitennummer definiert.\\
 Auf die Definition der Kopf- und Fußzeile folgt das Einbinden von
 Trennvorschlägen. \LaTeX~verfügt grundsätzlich über eine sehr gute automatische
@@ -233,8 +229,7 @@ dem wir uns ja schon beschäftigt haben.\\ Die nun folgenden \texttt{inputs}
 sorgen dafür, dass euer geschriebener Text auch in das Dokument eingebunden und
 angezeigt wird. So sorgen die folgenden Inputs dafür, dass der bisherige Text,
 den ihr in diesem Dokument lesen konntet, eingebunden wird.
-
-\vspace*{-1.0cm}
+\pagebreak
 \begin{code}{input statements}{inputstatements}
 	\begin{minted}{latex}
 	\input{src/einleitung.tex}
@@ -242,8 +237,7 @@ den ihr in diesem Dokument lesen konntet, eingebunden wird.
 	\input{src/zurhauptdatei.tex}
 	\end{minted}
 \end{code}
-
-Auf die \texttt{inputs} folgen die jeweiligen Verzeichnisse, auch hier sollten 
+Auf die \texttt{inputs} folgen die jeweiligen Verzeichnisse, auch hier sollten
 die Einstellung nicht ohne entsprechende Kenntnisse geändert werden. Grundsätzlich
 werden die Verzeichnisse automatisch erstellt, lediglich für den Fall, dass ein
 Verzeichnis leer bleiben würde, da das Dokument z. B. keine Tabellen enthält,

@@ -4,6 +4,12 @@
 %                                                                 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+\DocumentMetadata{
+  pdfversion=2.0,
+  pdfstandard=A-4,
+  lang=de,
+}
+
 % Festlegung des Allgemeinen Dokumentenformat
 \documentclass[aspectratio=169]{beamer}
 \usetheme{Madrid}
@@ -11,7 +17,6 @@
 % Weitere Pakete
 \usepackage{microtype}
 \usepackage{caption}
-\usepackage{fontspec}
 \usepackage{pdflscape}
 \usepackage{float}
 \usepackage{dirtree}
@@ -26,7 +31,7 @@
 \usepackage[pagecolor=white]{pagecolor}
 
 % Schriftart 
-\usepackage{lmodern}
+\usepackage{fontspec}
 \setmainfont{TeX Gyre Termes}
 \setsansfont{TeX Gyre Adventor}
 
@@ -90,9 +95,16 @@
   breaklines=true,
   breakanywhere=true,
   autogobble,
-  tabsize=2
+  tabsize=2,
+  listparameters=
+    \setlength{\topsep}{0pt}
+    \setlength{\partopsep}{0pt}
+    \setlength{\parsep}{0pt}
 }
-\setmintedinline{}
+
+%% Mehrzeilige inline Codeblöcke können nur mit bgcolor=none umgesetzt werden.
+\setmintedinline{breakanywhere=false, breaklines=true, bgcolor=LightGray}
+
 
 % Erzeugt Inhaltsverzeichnis mit Querverweisen zu den Abschnitten (PDF Version)
 \usepackage[]{hyperref}

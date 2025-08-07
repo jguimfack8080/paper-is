@@ -6,13 +6,12 @@
 \DocumentMetadata{
     pdfversion=2.0,
     pdfstandard=A-4,
+    lang=de,
 }
 
 \documentclass[paper=a1,parskip=half,fontsize=24]{scrartcl}
 
 \usepackage[ngerman]{babel}
-\usepackage{lmodern}
-\usepackage{fontspec}
 \usepackage{calc}
 \usepackage{microtype}
 \usepackage{tcolorbox}
@@ -95,7 +94,7 @@ autocite=inline,
 \usepackage[pagecolor=white]{pagecolor}
 
 % Für schönere Listings
-\usepackage[newfloat,]{minted}
+\usepackage[newfloat]{minted}
 \setminted{
   frame=lines,
   framesep=2mm,
@@ -106,22 +105,25 @@ autocite=inline,
   breaklines=true,
   breakanywhere=true,
   autogobble,
-  tabsize=2
+  tabsize=2,
+  listparameters=
+    \setlength{\topsep}{0pt}
+    \setlength{\partopsep}{0pt}
+    \setlength{\parsep}{0pt}
 }
-\setmintedinline{}
+
+%% Mehrzeilige inline Codeblöcke können nur mit bgcolor=none umgesetzt werden.
+\setmintedinline{breakanywhere=false, breaklines=true, bgcolor=LightGray}
 
 % Keine Floats bei Listings
 \newenvironment{code}[2]
-  {
+  {\captionsetup{type=listing}
   \providecommand{\captiontitle}{#1}
   \providecommand{\labeltitle}{#2}
-  \vspace*{0.3cm}
   }
   {
-  %\vspace*{-2.0cm}
-  \captionbelowof{listing}{\captiontitle}
+  \caption{\captiontitle}
   \label{\labeltitle}
-  \vspace*{0.35cm}
   }
 \SetupFloatingEnvironment{listing}{}
 
@@ -130,6 +132,7 @@ autocite=inline,
 \geometry{margin=3cm,top=3cm}
 
 %Definition Schrift- und Farbeinstellungen 
+\usepackage{fontspec}
 \setmainfont{TeX Gyre Termes}
 \setsansfont{TeX Gyre Adventor}
 \usepackage{preamble}
