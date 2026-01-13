@@ -9,14 +9,15 @@
 \end{figure}
 \begin{center}
 	\large{\textbf{\department}}\\
-	\large{\textbf{\studyprogram}}\\
+	\large{\textbf{Studiengang: \studyprogram}}\\
+	\large{\textbf{Semester: \semester}}\\
 	\vspace{1cm}
 	\ifbool{bachelorarbeit}{
 		\LARGE{\textbf{Bachelorarbeit}}\\
 		\large{zur Erlangung des akademischen Grades \\ Bachelor of Science}\\
 	}
 	{
-		\large{\textbf{Modul\\ \modulname}}\\
+		\large{\textbf{Modul: \modulname}}\\
 	}
 	\vspace*{\fill}
 	\line(1,0){450}\\
@@ -30,7 +31,9 @@
 \small{
 \begin{flushleft}
 	\begin{tabbing}
-		\textbf{Vorgelegt von:} \hspace*{0.8cm}\= \theauthor \hspace*{\myspace}\= MatNr. \matriculationnumber \\
+		\hspace{5.0cm} \= \hspace{\myspace} \= \kill
+		\textbf{Autor:} \> \theauthor \\
+		\textbf{Matrikelnummer:} \> \matriculationnumber \\
 
 		%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 		%                                            %
