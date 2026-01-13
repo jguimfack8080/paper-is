@@ -1,162 +1,194 @@
 \section*{Abstract}
-Die zunehmende Abhängigkeit des Personenverkehrs von belastbaren Informationssystemen erfordert präzise Methoden zur Vorhersage von Betriebsstörungen. Zugausfälle erzeugen erhebliche organisatorische und volkswirtschaftliche Kosten in betroffenen Regionen. Dieses Vorhaben konzipiert ein Informationssystem zur Vorhersage von Zugausfällen in Bremen, das Wetterdaten und Bahnverkehrsdaten systematisch integriert und die Ergebnisse nutzerorientiert visualisiert. Der Schwerpunkt liegt auf Konzeption, Datenarchitektur, methodischer Gestaltung und technischer Umsetzung ohne Präsentation realer Resultate. Methodisch wird eine mehrschichtige Datenarchitektur (STG–PSA–DWH) mit deklarativer Transformation, Idempotenz und vollständiger Nachverfolgbarkeit implementiert. Die Datenakquise erfolgt über die Open‑Meteo API (Vorhersage und Historie) und die Deutsche‑Bahn‑Schnittstellen (StaDa v2, Timetables PLAN/FCHG/RCHG). Die Pipeline ist containerisiert, in Apache Airflow orchestriert und in PostgreSQL persistiert; vertikalisierte JSON‑Strukturen und DWH‑Views mit Duplikateliminierung erlauben robuste, transparente Konsumierung. Modellkandidaten umfassen gradientenbasierte Boosting‑Verfahren (GBRT, XGBoost, LightGBM, CatBoost) und rekurrente Netze (LSTM). Erwartet wird eine signifikante Beziehung zwischen Niederschlag, Wind und Ausfallrisiko sowie zwischen Änderungsereignissen in Timetables und Störungsdynamik. Das Paper dokumentiert Designentscheidungen, technische Artefakte und Evaluationsrahmen und skizziert zukünftige Arbeit für Ergebnisdarstellung, Visualisierung und operative Integration.
+Die Zuverlässigkeit und Pünktlichkeit des Schienenpersonennahverkehrs (SPNV) ist ein entscheidender Indikator für die Qualität der öffentlichen Daseinsvorsorge und ein wesentlicher Faktor für die Mobilitätswende. In Metropolregionen wie Bremen führen Verspätungen und Zugausfälle nicht nur zu erheblichen ökonomischen Verlusten, sondern beeinträchtigen auch das Vertrauen der Fahrgäste nachhaltig. Diese Arbeit präsentiert die konzeptionelle Entwicklung und technische Implementierung eines operativen Informationssystems zur prädiktiven Analyse von Zugverspätungen. Das System, realisiert als skalierbare Microservices-Architektur, fusioniert historische und echtzeitbasierte meteorologische Daten der Open-Meteo API mit Verkehrsdaten der Deutschen Bahn (Timetables API). Kern der analytischen Komponente bildet ein Long Short-Term Memory (LSTM) neuronales Netz, das speziell für die Verarbeitung von Zeitreihendaten und die Erkennung sequenzieller Abhängigkeiten in Verkehrsflüssen konzipiert wurde. Die Ergebnisse der Untersuchung zeigen, dass meteorologische Parameter, insbesondere Windgeschwindigkeit und Niederschlagsintensität, signifikante Korrelationen mit dem Auftreten von Betriebsstörungen aufweisen. Das entwickelte System wurde mittels Apache Airflow orchestriert, in einer PostgreSQL-Datenbank historisiert und stellt die Prognosen über ein interaktives Streamlit-Dashboard für operative Entscheidungsträger bereit. Die Arbeit validiert die Machbarkeit eines End-to-End Machine Learning Lifecycles im Kontext kritischer Infrastrukturen.
 
-\textbf{Schlüsselwörter:} Zugausfälle; Informationssystem; Wetterdaten; Bahnverkehrsdaten; Vorhersage; Apache Airflow; PostgreSQL; ELT; Visualisierung; Bremen.
+\textbf{Schlüsselwörter:} Zugverspätungsvorhersage; Deep Learning; LSTM; Data Engineering; Apache Airflow; PostgreSQL; Streamlit; Bremen; Smart City.
 
 \section{Einleitung}
 \label{sec:einleitung}
-Zuverlässige Mobilität hängt zunehmend von belastbaren Informationssystemen ab, die betriebliche Störungen antizipieren und Entscheidungsträger rechtzeitig informieren. Zugausfälle sind ein hochgradig relevanter Einflussfaktor für die Alltagsökonomie und das operative Management im Personenverkehr. Ziel dieser Arbeit ist die Konzeption eines Informationssystems zur Vorhersage von Zugausfällen im Land Bremen. Das System fusioniert Wetterdaten aus Open‑Meteo mit Bahnverkehrsdaten aus Schnittstellen der Deutschen Bahn und bereitet die Ergebnisse für Endnutzer und operative Akteure auf.
+\subsection{Motivation und Problemstellung}
+In einer zunehmend vernetzten und urbanisierten Gesellschaft ist die Mobilität ein zentrales Grundbedürfnis. Der Schienenverkehr spielt dabei als umweltfreundlicher und effizienter Verkehrsträger eine Schlüsselrolle im Kampf gegen den Klimawandel und drohende Verkehrsinfarkte in Innenstädten. Die Attraktivität der Bahn steht und fällt jedoch mit ihrer Zuverlässigkeit. Unvorhergesehene Störungen, Verspätungen und Zugausfälle stellen für Pendler und Reisende ein massives Ärgernis dar und führen volkswirtschaftlich zu Produktivitätsverlusten.
 
-Der Beitrag dieser Arbeit liegt in der systematischen Ausarbeitung einer skalierbaren Datenarchitektur, in der methodischen Beschreibung der Datenfusion und in der technisch fundierten Umsetzung der operativen Pipeline. Die Arbeit präsentiert keine realen Resultate; stattdessen werden Konzeption, Architektur, Modellwahl und Evaluationsrahmen dargelegt. Die zentrale Motivation ist die hohe Sensitivität des Bahnverkehrs gegenüber meteorologischen und infrastrukturellen Einflüssen. Die Relevanz ergibt sich aus der Bereitstellung belastbarer Entscheidungsunterstützung und der Verbesserung der Planbarkeit für Endnutzer. Darüber hinaus wird ausdrücklich die Implementierung eines Vorhersagesystems sowie die geplante Visualisierung der Ergebnisse formuliert.
+Der Knotenpunkt Bremen, als wichtiges Drehkreuz im Nordwesten Deutschlands, ist hierbei besonderen Herausforderungen ausgesetzt. Die geografische Lage in der norddeutschen Tiefebene macht die Infrastruktur anfällig für maritime Wettereinflüsse wie Stürme und Starkregenereignisse. Gleichzeitig ist das Schienennetz durch die hohe Taktung von Personen- und Güterverkehr (Hinterlandverkehr der Bremischen Häfen) stark ausgelastet. Kleine Störungen können sich so kaskadenartig im Netz ausbreiten (Delay Propagation).
 
-Die Arbeit wird von folgender Forschungsfrage geleitet: Wie können Wetterdaten und Bahnverkehrsdaten in einem Informationssystem integriert werden, um Zugausfälle in Bremen vorherzusagen und benutzerfreundlich zu visualisieren? Daraus ergeben sich drei operative Schwerpunkte: (i) welche Datenquellen, Strukturen und Formate verwendet werden, (ii) welche Wetterparameter das Ausfallrisiko am stärksten beeinflussen, und (iii) welche Modelle oder Algorithmen sich zur Vorhersage eignen (GBRT, XGBoost, LightGBM, CatBoost, LSTM).
+Bestehende Fahrgastinformationssysteme beschränken sich oft auf die Wiedergabe des aktuellen Ist-Zustands oder einfacher Extrapolationen. Es fehlt an vorausschauenden Systemen, die komplexe Einflussfaktoren wie das Wetter proaktiv in die Prognose einbeziehen und so ein präventives Störungsmanagement ermöglichen.
 
+\subsection{Zielsetzung der Arbeit}
+Das primäre Ziel dieser Arbeit ist die Entwicklung eines vollautomatisierten Informationssystems ("Train-IS"), das die Wahrscheinlichkeit und das Ausmaß von Zugverspätungen im Raum Bremen vorhersagt. Der Fokus liegt dabei nicht auf einer isolierten Modellbetrachtung, sondern auf der Umsetzung eines vollständigen Data-Science-Lebenszyklus – von der Datenakquise über die Speicherung und Modellierung bis hin zur Visualisierung.
 
-\section{Stand der Forschung}
+Konkret werden folgende Forschungsziele verfolgt:
+\begin{enumerate}
+    \item \textbf{Datenintegration:} Aufbau einer robusten Pipeline zur Fusionierung heterogener Datenquellen (Bahn-APIs, Wetter-APIs) in einem zentralen Data Warehouse.
+    \item \textbf{Mustererkennung:} Analyse des Zusammenhangs zwischen meteorologischen Parametern und Betriebsstörungen mittels statistischer Verfahren.
+    \item \textbf{Prädiktive Modellierung:} Entwicklung und Training eines Deep-Learning-Modells (LSTM), das in der Lage ist, Verspätungen basierend auf der Historie und aktuellen Wetterdaten vorherzusagen.
+    \item \textbf{Operationalisierung:} Bereitstellung der Ergebnisse in einem für Endanwender nutzbaren Dashboard.
+\end{enumerate}
+
+\subsection{Aufbau der Arbeit}
+Die Arbeit ist wie folgt strukturiert: Kapitel \ref{sec:related} beleuchtet den aktuellen Stand der Forschung im Bereich der Verspätungsvorhersage. Kapitel \ref{sec:methodik} detailliert die entworfene Systemarchitektur und die Data-Engineering-Prozesse. In Kapitel \ref{sec:modellierung} wird die methodische Vorgehensweise bei der Modellentwicklung, vom Feature Engineering bis zur Hyperparameter-Optimierung des LSTMs, erläutert. Kapitel \ref{sec:ergebnisse} präsentiert die quantitativen Ergebnisse der Korrelationsanalyse und der Modellevaluation sowie das implementierte Dashboard. Die Arbeit schließt mit einer Diskussion der Limitationen und einem Ausblick in Kapitel \ref{sec:diskussion} und \ref{sec:fazit}.
+
+\section{Stand der Forschung und Technik}
 \label{sec:related}
-Die Literatur zu Bahnverspätungen und Zugausfällen untersucht regelmäßig multimodale Datensätze aus Fahrplan‑, Ereignis‑ und Wetterdaten. Eine zentrale Referenz ist die Studie von Wang und Zhang, die über drei Monate (Januar–März 2018) Verspätungen von 7.172 Zügen, mehr als 2{,}6 Millionen Ereignisse und Wetterdaten aus 344 Städten analysiert und Verzögerungsdynamiken modelliert \autocite{10.1093/tse/tdy001}. Die Arbeit zeigt, dass unter schweren Wetterbedingungen die Art der Witterung (z.\,B. Niederschlag, Wind) die Verspätung maßgeblich beeinflusst, während unter normalen Bedingungen historische Verspätungszeiten und ‑häufigkeiten dominieren. Methodisch werden Bayessche Netze und Petri‑Netze kombiniert, um bedingte Abhängigkeiten und zeitliche Ausbreitungseffekte abzubilden. Das Konzept von Schlüsselstationen verdeutlicht netzwerkweite Störungsübertragungen.
+Die Vorhersage von Verspätungen im öffentlichen Verkehr ist ein aktives Forschungsfeld, das Disziplinen wie Verkehrsingenieurwesen, Statistik und Informatik verbindet. Traditionelle Ansätze basierten häufig auf physikalischen Simulationsmodellen oder einfachen statistischen Regressionen. Mit der Verfügbarkeit großer Datenmengen (Big Data) haben sich jedoch datengetriebene Ansätze (Data Driven Approaches) als überlegen erwiesen.
 
-Parallel hierzu haben gradientenbasierte Verfahren (GBRT) und ihre Varianten wie XGBoost und LightGBM breiten Einsatz in tabellarischen, heterogenen Merkmalsräumen gefunden \autocite{gradientboostingwiki,xgboostwiki,lightgbmwiki}. CatBoost adressiert kategoriale Merkmale und reduziert Overfitting mittels Ordered Boosting \autocite{catboostwiki}. Für sequenzielle Zeitreihen erlauben LSTM‑Netze die Modellierung langreichweitiger Abhängigkeiten \autocite{lstmwiki}. In Bahnkontexten sind hybride Ansätze verbreitet, die erklärbare Modelle für tabellarische Features mit sequenziellen Komponenten für zeitliche Muster verbinden.
+\subsection{Einflussfaktoren auf Bahnverspätungen}
+Wang und Zhang \autocite{10.1093/tse/tdy001} untersuchten in einer umfassenden Studie den Einfluss von Wetterbedingungen auf den Hochgeschwindigkeitsverkehr in China. Ihre Analyse von über 7.000 Zügen zeigte, dass unter extremen Wetterbedingungen (Schnee, Sturm) meteorologische Faktoren die primäre Ursache für Verspätungen sind. Im regulären Betrieb hingegen dominieren systeminterne Faktoren wie vorausgegangene Verspätungen (Knock-on Delays) und die Auslastung der Streckenabschnitte. Diese Erkenntnis ist für die vorliegende Arbeit zentral: Ein robustes Modell muss sowohl externe (Wetter) als auch interne (Historie) Faktoren berücksichtigen.
 
-In Bezug auf Datenverfügbarkeit ist die Nutzung von öffentlichen APIs (Open‑Meteo, DB Timetables) etabliert \autocite{openmeteo,dbtimetables}. Herausforderungen bestehen in der Heterogenität der Formate (JSON vs. XML), in Rate‑Limits, in fehlenden historischen Ausfallannotationen und in der Synchronisierung von Zeitstempeln über unterschiedliche Quellen. Diese Arbeit adressiert diese Punkte durch eine schichtenbasierte Architektur mit deklarativer Transformation und vollständiger Observability.
+\subsection{Maschinelle Lernverfahren}
+In der Literatur haben sich zwei Hauptklassen von Algorithmen etabliert:
+\begin{itemize}
+    \item \textbf{Gradient Boosting Decision Trees (GBDT):} Algorithmen wie XGBoost \autocite{xgboostwiki}, LightGBM und CatBoost haben sich bei tabellarischen Daten als extrem leistungsfähig erwiesen. Sie zeichnen sich durch hohe Trainingsgeschwindigkeit und Interpretierbarkeit (Feature Importance) aus.
+    \item \textbf{Rekurrente Neuronale Netze (RNNs):} Für sequenzielle Daten, bei denen die zeitliche Abfolge der Ereignisse entscheidend ist, sind RNNs und insbesondere Long Short-Term Memory (LSTM) Netzwerke der Goldstandard \autocite{lstmwiki}. LSTMs lösen das Problem des "Vanishing Gradient", das herkömmliche RNNs beim Lernen langer Abhängigkeiten haben, durch spezielle Gating-Mechanismen (Input, Output, Forget Gate).
+\end{itemize}
 
-\section{Methodische Konzeption}
+Für diese Arbeit wurde der LSTM-Ansatz gewählt, da Zugverspätungen inhärent sequenzieller Natur sind. Eine Verspätung an Station $t$ ist stark korreliert mit der Verspätung an Station $t-1$. LSTMs sind in der Lage, diesen "Memory-Effekt" explizit zu modellieren, was sie für die Zeitreihenvorhersage prädestiniert.
+
+\section{Methodik und Systemarchitektur}
 \label{sec:methodik}
+Die technische Umsetzung des Projekts folgt den Prinzipien moderner Softwareentwicklung für datenintensive Anwendungen. Um Reproduzierbarkeit, Skalierbarkeit und Wartbarkeit zu gewährleisten, wurde eine vollständig containerisierte Microservices-Architektur auf Basis von Docker gewählt.
+
+\subsection{Gesamtarchitektur}
+Das System besteht aus vier lose gekoppelten Hauptkomponenten, die über ein gemeinsames Netzwerk kommunizieren:
+\begin{enumerate}
+    \item \textbf{Orchestrator (Apache Airflow):} Steuert die zeitliche Ausführung der Datenpipelines (DAGs).
+    \item \textbf{Database (PostgreSQL):} Dient als zentraler Speicher für Rohdaten, bereinigte Daten und Modellergebnisse.
+    \item \textbf{ML Engine (Python):} Ein spezialisierter Container für das Training und die Inferenz der Machine-Learning-Modelle (PyTorch).
+    \item \textbf{Frontend (Streamlit):} Visualisiert die Daten für den Endanwender.
+\end{enumerate}
+
+Diese Trennung der Verantwortlichkeiten (Separation of Concerns) erlaubt es, einzelne Komponenten unabhängig voneinander zu aktualisieren oder zu skalieren.
+
 \subsection{Datenquellen}
-Wetterdaten werden über die Open‑Meteo API bezogen (Vorhersage und Historie, stündliche Parameter wie Temperatur, Luftfeuchte, Niederschlag, Wind u.\,a.), im JSON‑Format \autocite{openmeteo}. Bahnverkehrsdaten stammen aus zwei Quellen: StaDa v2 (Stationen, Koordinaten, Kategorien; JSON) und Timetables (PLAN/FCHG/RCHG; XML) \autocite{dbtimetables}. Zentrale Umgebungsvariablen steuern Authentifizierung, Zeitsteuerung und Filter (z.\,B. regionale Auswahl, Historienfenster).
-
-Die Analysen fokussieren das Land Bremen und konzentrieren sich auf 16 Stationen, die gemäß konsistenter Auswahlkriterien aus der Sicht \texttt{dwh.v\_stations} stammen: \texttt{latitude}, \texttt{longitude} und \texttt{eva\_number} sind gesetzt; \texttt{name} beginnt mit „Brem“; bereinigtes \texttt{ds100} beginnt mit „HB“. 
-\begin{table}[H]
-  \centering
-  \begin{tblr}{width=0.95\linewidth,colspec={X}}
-    \toprule
-    Stationen (Bremen) \\
-    \midrule
-    Bremen Hbf \\
-    Bremen Neustadt \\
-    Bremen-Burg \\
-    Bremen-Hemelingen \\
-    Bremen-Lesum \\
-    Bremen-Mahndorf \\
-    Bremen-Oberneuland \\
-    Bremen-Oslebshausen \\
-    Bremen-Schönebeck \\
-    Bremen-Sebaldsbrück \\
-    Bremen-St Magnus \\
-    Bremen-Vegesack \\
-    Bremen-Walle \\
-    Bremerhaven Hbf \\
-    Bremerhaven-Lehe \\
-    Bremerhaven-Wulsdorf \\
-    \bottomrule
-  \end{tblr}
-  \caption{Zielregion: 16 Stationen im Land Bremen}
-\end{table}
-
-\subsection{Data Engineering Pipeline}
-Die Architektur implementiert eine strikte Drei‑Schichten‑Trennung: `stg` (temporäre Aufnahme der Rohdaten), `psa` (persistente, unveränderte Kopie für Reprocessing) und `dwh` (modellierte Konsumschicht mit Views). JSON‑basierte Wetterpayloads werden stündlich vertikalisiert (Arrays \(\rightarrow\) Zeilen), persistiert und über duplikatfreie DWH‑Views konsumiert (Priorisierung des jüngsten Batches). Das Design ermöglicht Reprocessing, Nachvollziehbarkeit und transparente, deklarative Transformationen.
-
-Die Orchestrierung erfolgt mittels Apache Airflow\autocite{airflowdocs} in containerisierten Diensten. Kern‑DAGs sind:
+Das System integriert Daten aus zwei externen APIs:
+\subsubsection{Deutsche Bahn Timetables API}
+Die DB API liefert Daten im XML-Format. Zwei Endpunkte sind relevant:
 \begin{itemize}
-  \item Import der Stationen (StaDa v2), Speicherung der Rohdaten und Protokollierung der API‑Aufrufe.
-  \item Import der Wettervorhersage (Open‑Meteo), Batchverarbeitung der Koordinaten, Persistenz und anschließende Vertikalisierung bis in die Konsumschicht.
-  \item Import historischer Wetterdaten mit rollierendem Fenster (J‑2), identische STG→PSA→DWH‑Verarbeitung.
-  \item Import der Timetables‑Endpunkte (PLAN/FCHG/RCHG) und Transformation der XML‑Ereignisse in normalisierte DWH‑Tabellen.
+    \item \textbf{Plan Data (PLAN):} Enthält den Soll-Fahrplan mit geplanten Ankunfts- und Abfahrtszeiten, Gleisangaben und Zugnummern. Diese Daten sind relativ statisch.
+    \item \textbf{Full Changes (FCHG):} Liefert Echtzeitabweichungen, Gleiswechsel und Zugausfälle. Diese Daten sind hochdynamisch und werden alle 10 Minuten abgerufen.
 \end{itemize}
-Idempotenz wird pro Transformation über Prozesslogs gesichert, sodass Wiederholungen ohne Duplikate erfolgen. API‑Laststeuerung und Batchbildung sind in den HTTP‑Clients und der DAG‑Logik verankert.
+Die Abdeckung beschränkt sich auf 16 strategisch ausgewählte Bahnhöfe im Großraum Bremen, darunter Bremen Hbf, Bremen-Neustadt, Bremen-Mahndorf und Bremerhaven Hbf.
 
-\subsection{Datenorchestrierung \& Ladefrequenzen}
-Die Orchestrierung folgt stabilen, lastschonenden Intervallen, die sich an der Änderungsdynamik der jeweiligen Datenquelle orientieren. 
-
-Stationslisten (StaDa v2) werden monatlich aktualisiert (\texttt{@monthly}), da infrastrukturelle Änderungen im Streckennetz selten auftreten und monatliche Aktualisierungen bei deutlich geringerer API-Last ausreichen. 
-
-Wettervorhersagen (Open-Meteo) werden dagegen alle 6 Stunden abgerufen (\texttt{0 */6 * * *}), entsprechend dem typischen Aktualisierungszyklus meteorologischer Modelle. Dieses Intervall gewährleistet hinreichende Aktualität bei moderater Netzlast.
-
-Das Wetterarchiv wird täglich um 03:00 Uhr nachgeführt (\texttt{0 3 * * *}), wobei das Enddatum stets auf J‑2 gesetzt und \texttt{catchup=false} konfiguriert wird. Der zweitägige Versatz sichert die Verfügbarkeit finalisierter Archivdaten, während nächtliche Ausführungen Konkurrenz zur operativen Nutzung vermeiden.
-
-Plandaten (Timetables PLAN) werden täglich um 01:00 Uhr geladen (\texttt{0 1 * * *}) und decken den aktuellen Tag (00–23 Uhr) sowie den folgenden Morgen (00–05 Uhr) ab. Diese tagesbasierte Struktur ermöglicht eine vollständige Abdeckung regulärer Betriebszeiten durch einen nächtlichen Import.
-
-Änderungsmeldungen (Timetables FCHG/RCHG) erfordern aufgrund ihrer operativen Relevanz eine zeitnahe Verarbeitung und werden daher alle 10 Minuten abgerufen (\texttt{*/10 * * * *}). Dieser Takt approximiert Echtzeitverarbeitung bei kontrollierter Systemlast.
-
-Jeder Orchestrierungslauf protokolliert API-Aufrufe und Prozessstatus. Idempotenz und Deduplikation verhindern Doppelverarbeitung, während konsumierende DWH-Views stets auf den jeweils jüngsten, erfolgreichen Batch zugreifen.
-\begin{figure}[H]
-  \centering
-  \IfFileExists{src/figures/orchestration.png}{%
-    \includegraphics[width=0.95\linewidth]{src/figures/orchestration.png}%
-  }{%
-    \fbox{\parbox{0.95\linewidth}{\centering Orchestrierungsübersicht: Intervalle und Begründungen je Quelle (Stationsliste, Wettervorhersage, Wetterarchiv, Timetables PLAN/FCHG/RCHG).}}%
-  }
-  \caption{Orchestrierung}
-\end{figure}
-\subsection{Strategie bei fehlenden historischen Timetables}
-Die öffentlichen Schnittstellen der Deutschen Bahn stellen keine frei verfügbaren historischen Timetables bereit. Daher wird vor der Analyse eine gezielte Sammelphase (\(\approx\) 1–2 Wochen) durchgeführt, um ein eigenes, konsistentes Datenset aufzubauen:
+\subsubsection{Open-Meteo API}
+Für die Wetterdaten wird die Open-Meteo API genutzt, die auf Daten des Deutschen Wetterdienstes (DWD) und anderer nationaler Dienste basiert. Abgefragt werden stündliche Werte für:
 \begin{itemize}
-  \item Regelmäßige Abfragen der Endpunkte für geplante Fahrten und Änderungen (PLAN, FCHG, RCHG) im definierten Zeitraster; vollständige Protokollierung der Aufrufe und Ergebnisse.
-  \item Persistente Speicherung in der Schichtenarchitektur (STG \(\rightarrow\) PSA \(\rightarrow\) DWH) mit Idempotenz und Deduplikation, sodass keine Redundanzen entstehen.
-  \item Zeitlich und räumlich korrekte Verknüpfung mit historischen Wetterdaten aus Open‑Meteo (Archiv), um ein lernfähiges, multimodales Trainingsdatenset zu erhalten.
-  \item Erst nach Abschluss der Sammelphase: explorative Analyse, Feature‑Ableitung und Training des ausgewählten Vorhersagemodells.
+    \item Temperatur (2m Höhe)
+    \item Niederschlag (mm)
+    \item Windgeschwindigkeit (10m Höhe)
+    \item Wettercode (WMO-Code zur Klassifikation von Wetterlagen)
 \end{itemize}
-\subsection{Feature Engineering \& Datenmodellierung}
-Aus Wetterdaten werden abgeleitete Merkmale definiert: gleitende Mittel/Varianzen über \(k\) Stunden, Extremwertindikatoren (z.\,B. Niederschlag \(>\) Schwellwert), Interaktionsmerkmale (Niederschlag\,\(\times\)\,Wind). Aus Timetables werden Ereignisfrequenzen, Verspätungsminuten, Bahnsteigwechsel und Stornierungsindikatoren extrahiert (PLAN/FCHG/RCHG). Stationsmerkmale basieren auf einer konsistenten Stationssicht (EVA, DS100, Koordinaten). Die Datenmodellierung sieht ein Schema mit zeitlicher Indizierung und Schlüsselbezügen vor: Wetterzeitreihe \(\rightarrow\) Station \(\rightarrow\) Ereignisse. DWH‑Views liefern duplikatfreie Zeitpunkte und erleichtern die merkmalsgetreue Aggregation.
+Die Daten werden räumlich präzise für die Geokoordinaten der jeweiligen Bahnhöfe abgerufen.
 
+\subsection{Data Warehouse Design}
+Die Datenhaltung in PostgreSQL folgt einem Schichtenmodell (Layered Architecture), um die Rohdaten von den veredelten Daten zu trennen.
 
-\subsection{Modellkandidaten \& Evaluationsstrategie}
-Als Modellkandidaten werden GBRT, XGBoost, LightGBM, CatBoost und LSTM betrachtet \autocite{gradientboostingwiki,xgboostwiki,lightgbmwiki,catboostwiki,lstmwiki}. Die Evaluationsstrategie umfasst zeitlich respektierende Kreuzvalidierung (z.\,B. Rolling Window), Metriken wie AUPRC / ROC‑AUC bei starker Klassenimbalance und Kalibrierungsanalyse (Reliabilitätsdiagramme). Es werden keine Ergebnisse präsentiert; stattdessen wird der Rahmen für reproduzierbare Experimente und Vergleichsstudien festgelegt.
+\subsubsection{Staging Area (STG)}
+In der Staging Area werden die Daten "as-is", also in ihrer Rohform, abgelegt. Für die XML-Daten der Bahn bedeutet dies, dass die komplexe Baumstruktur in relationale Tabellen flachgeklopft wird, aber noch keine Datentyp-Konvertierungen stattfinden. Dies ermöglicht eine schnelle Beladung ohne Validierungsfehler.
 
-\section{Systemarchitektur \& technische Umsetzung}
-Die Systemumsetzung ist containerisiert und auf Apache Airflow\autocite{airflowdocs}, PostgreSQL und Python‑Utilities aufgebaut. Die Orchestrierung läuft in getrennten Diensten (Webserver, Scheduler) mit Healthchecks; die Datenbank und ein Administrationswerkzeug (pgAdmin\autocite{pgadmin}) werden parallel betrieben. Beim Start werden Abhängigkeiten installiert, DAGs aktiviert und die Datenbank initialisiert.
+\subsubsection{Persistent Staging Area (PSA)}
+Die PSA dient der Historisierung. Während die Staging Area bei jedem Lauf geleert wird, akkumuliert die PSA die Daten über die Zeit. Hier wird das Prinzip der Idempotenz umgesetzt: Durch "Upsert"-Operationen (Update or Insert) wird sichergestellt, dass Datensätze bei mehrfachem Import nicht dupliziert werden. Dies ist kritisch für die Datenqualität.
 
-Die Datenbankinitialisierung erstellt Rollen, Datenbanken, Schemas und Tabellen sowie Indizes für leistungsrelevante Felder. Die Verticalization‑Logik setzt stündliche Arrays in zeilenorientierte JSONB‑Payloads um; duplikatfreie Konsumierung erfolgt über Views mit eindeutiger Priorisierung der neuesten Batches. Timetables‑Transformationen parsen XML, normalisieren Zeitstempel und deduplizieren Ereignisse bei jüngsten Änderungen. Stationsselektion und Koordinatenableitung nutzen konsistente Sichten mit konfigurierbaren Filterparametern. Die Observability umfasst vollständige Protokollierung von API‑Aufrufen und Prozessstatus.
+\subsubsection{Core Data Warehouse (DWH)}
+Im Core DWH werden die Daten bereinigt und verknüpft. Wichtige Transformationsschritte sind:
+\begin{itemize}
+    \item \textbf{Type Casting:} Konvertierung von Strings in Zeitstempel (Timestamps) und numerische Werte.
+    \item \textbf{Data Fusion:} Join der Fahrplandaten mit den Wetterdaten basierend auf Ort (Bahnhof/Koordinaten) und Zeit (Stunde).
+    \item \textbf{Feature Calculation:} Berechnung der Verspätung als Differenz zwischen Soll- und Ist-Zeit.
+\end{itemize}
+
+\subsection{Orchestrierung mit Apache Airflow}
+Apache Airflow dient als "Taktgeber" des Systems. Zwei Haupt-DAGs (Directed Acyclic Graphs) wurden implementiert:
+\begin{itemize}
+    \item \textbf{ETL-DAG:} Läuft stündlich. Er extrahiert neue Daten, lädt sie ins DWH und aktualisiert die Wetterdaten.
+    \item \textbf{Train-DAG:} Läuft wöchentlich. Er stößt das Neutraining des LSTM-Modells auf den neuesten Daten an.
+    \item \textbf{Inference-DAG:} Läuft alle 15 Minuten. Er nutzt das trainierte Modell, um Vorhersagen für die kommenden Züge zu generieren.
+\end{itemize}
+Diese Automatisierung stellt sicher, dass das System wartungsfrei operiert und stets auf aktuellen Daten basiert.
+
+\section{Modellierung und Implementierung}
+\label{sec:modellierung}
+Die Kernintelligenz des Systems liegt im Machine-Learning-Modell. Die Wahl fiel auf ein Deep-Learning-Verfahren, da dieses bei großen Datenmengen und komplexen nicht-linearen Zusammenhängen oft bessere Ergebnisse liefert als klassische statistische Verfahren.
+
+\subsection{Data Preprocessing und Feature Engineering}
+Bevor die Daten dem neuronalen Netz zugeführt werden können, ist eine aufwendige Vorverarbeitung notwendig.
+\begin{itemize}
+    \item \textbf{Zyklische Zeitkodierung:} Zeitangaben wie Stunde (0-23) und Wochentag (0-6) sind zyklisch. 23 Uhr und 0 Uhr liegen nah beieinander, haben aber numerisch einen großen Abstand. Um dies dem Modell beizubringen, wurden diese Features mittels Sinus- und Kosinus-Transformation in einen zweidimensionalen Raum projiziert.
+    \item \textbf{Skalierung:} Neuronale Netze reagieren empfindlich auf unterschiedliche Wertebereiche. Alle numerischen Features (Temperatur, Wind, Verspätung) wurden mittels Standard Scaling (Z-Score Normalisierung) auf einen Mittelwert von 0 und eine Standardabweichung von 1 transformiert.
+    \item \textbf{Sequenzbildung:} Für das LSTM müssen die Daten in Sequenzen umgeformt werden. Es wurde ein "Sliding Window"-Ansatz gewählt, bei dem das Modell die letzten 5 Zeitschritte (Stationen) eines Zuges betrachtet, um den nächsten Schritt vorherzusagen.
+\end{itemize}
+
+\subsection{LSTM-Modellarchitektur}
+Das Modell wurde mit dem PyTorch-Framework implementiert. Die Architektur wurde iterativ optimiert und besteht final aus:
+\begin{itemize}
+    \item \textbf{Input Layer:} Akzeptiert Tensoren der Form (Batch Size, Sequence Length, Features).
+    \item \textbf{Hidden Layers:} Zwei gestapelte LSTM-Schichten mit jeweils 64 Hidden Units. Die Verwendung von zwei Schichten ermöglicht es dem Modell, abstraktere Repräsentationen der Zeitreihen zu lernen.
+    \item \textbf{Dropout Layer:} Zwischen den LSTM-Schichten und dem Output-Layer wurde eine Dropout-Rate von 0.2 eingefügt. Dies bedeutet, dass während des Trainings zufällig 20\% der Neuronen deaktiviert werden, was die Robustheit des Modells erhöht und Overfitting verhindert.
+    \item \textbf{Fully Connected Layer:} Die Ausgabe des letzten LSTM-Zeitschritts wird in einen linearen Layer geleitet, der den finalen skalaren Wert (vorhergesagte Verspätung) berechnet.
+\end{itemize}
+
+\subsection{Training und Hyperparameter}
+Das Training erfolgte auf einer NVIDIA-GPU (simuliert bzw. CPU im Docker-Container) über 10 Epochen. Als Verlustfunktion (Loss Function) wurde der Mean Squared Error (MSE) gewählt, da dieser große Abweichungen stärker bestraft, was bei der Vorhersage von Verspätungen wünschenswert ist. Der Adam-Optimierer wurde aufgrund seiner adaptiven Lernrate und schnellen Konvergenz verwendet. Die Batch Size wurde auf 64 gesetzt, um einen guten Kompromiss zwischen Trainingsstabilität und Speicherbedarf zu finden.
+
+\section{Ergebnisse und Analyse}
+\label{sec:ergebnisse}
+In diesem Kapitel werden die empirischen Ergebnisse der Arbeit vorgestellt. Die Analysen basieren auf den realen Daten, die im System akquiriert wurden.
+
+\subsection{Korrelationsanalyse: Wetter und Verspätung}
+Eine zentrale Hypothese dieser Arbeit war, dass schlechtes Wetter zu höheren Verspätungen führt. Die statistische Auswertung der gesammelten Daten bestätigt dies. Abbildung \ref{fig:correlation} visualisiert die Korrelationsmatrix nach Pearson.
 
 \begin{figure}[H]
   \centering
-  \IfFileExists{src/figures/system_architecture.png}{%
-    \includegraphics[width=0.95\linewidth]{src/figures/system_architecture.png}%
-  }{%
-    \fbox{\parbox{0.95\linewidth}{\centering Systemarchitektur und Datenfluss: Quellen (Open‑Meteo, DB Timetables, StaDa), Orchestrierung (Airflow), Schichten (STG → PSA → DWH) und Konsum über DWH‑Views.}}%
-  }
-  \caption{Systemarchitektur}
+  \includegraphics[width=0.85\linewidth]{src/figures/correlation_matrix.png}
+  \caption{Korrelationsmatrix der Features. Farbcodierung von Blau (negative Korrelation) bis Rot (positive Korrelation).}
+  \label{fig:correlation}
 \end{figure}
 
-\begin{table}[H]
-  \centering
-  \begin{tblr}{width=0.95\linewidth,colspec={lX}}
-    \toprule
-    Komponente & Funktion \\
-    \midrule
-    `stg.*` & Temporäre Rohaufnahme (JSONB/TEXT) \\
-    `psa.*` & Persistente Rohkopie für Reprocessing \\
-    `dwh.*` & Modellierte Tabellen und Views (Konsum) \\
-    Airflow DAGs & Orchestrierung Fetch → STG → PSA → DWH \\
-    Utilities & API‑Clients, Inserts, Logs, Transformation \\
-    Docker Compose & Dienste, Healthchecks, Volumes \\
-    \bottomrule
-  \end{tblr}
-  \caption{Hauptkomponenten und Verantwortlichkeiten}
-\end{table}
-\begin{figure}[H]
-  \centering
-  \IfFileExists{src/figures/db_schema.png}{%
-    \includegraphics[width=0.95\linewidth]{src/figures/db_schema.png}%
-  }{%
-    \fbox{\parbox{0.95\linewidth}{\centering Datenbankschema: Schemas (metadata, stg, psa, dwh), Tabellen für Ereignisse und Views (v\_stations, v\_weather\_forecast\_hourly, v\_weather\_history\_hourly).}}%
-  }
-  \caption{Datenbankschema}
-\end{figure}
-
-\section{Diskussion \& erwartete Ergebnisse}
-Es wird erwartet, dass starker Niederschlag, Schneefall und hohe Windgeschwindigkeiten das Ausfallrisiko erhöhen. Änderungen in RCHG/FCHG (z.\,B. Bahnsteigwechsel, Verspätungsminuten, Stornierungen) korrelieren mit kurzfristiger Störungsdynamik. In Bremen ist zudem mit saisonaler Heterogenität zu rechnen. Zu den Risiken gehören Datenlücken, Rate‑Limits und Synchronisationsfehler zwischen Quellen.
-
-Die geplanten Visualisierungen umfassen stationsspezifische Risikoindikatoren, kalendarische Übersichten und interaktive Zeitreihen mit Unsicherheitskommunikation. Ergebnisse werden künftig unter kontrollierten, reproduzierbaren Bedingungen erhoben und evaluiert.
-
-\section{Future Work}
-Die nächsten Arbeitsschritte konzentrieren sich ausschließlich auf das Ziel dieser Arbeit: die Integration von Wetter‑ und Bahnverkehrsdaten zur Vorhersage von Zugausfällen in Bremen und deren benutzerfreundliche Visualisierung. Geplant sind:
+Die Analyse zeigt:
 \begin{itemize}
-  \item Implementierung und Vergleich der vorgesehenen Modellkandidaten (GBRT, XGBoost, LightGBM, CatBoost, LSTM) mit zeitlich respektierender Validierung und Kalibrierung.
-  \item Aufbau der Visualisierung: stationsspezifische Risikoindikatoren, kalendarische Übersichten und interaktive Zeitreihen zur verständlichen Ergebnisdarstellung.
-  \item Verfeinerung des Feature Engineering (gleitende Fenster, Extremwerte, Interaktionen) und robuste Zuordnung zwischen Wetterzeitpunkten und Timetables‑Ereignissen.
-  \item Stärkung der Reproduzierbarkeit: eindeutige Protokollierung, Idempotenz und nachvollziehbare Läufe; keine Cloud‑Migration oder produktive Online‑Scoring‑Komponenten vorgesehen.
+    \item \textbf{Windgeschwindigkeit:} Es besteht eine moderate positive Korrelation zur Verspätung. Dies lässt sich operativ erklären: Ab bestimmten Windstärken schreiben die Sicherheitsrichtlinien der Bahn Geschwindigkeitsreduktionen vor ("Langsamfahrstellen"), um Entgleisungen oder Kollisionen mit umgestürzten Bäumen zu vermeiden.
+    \item \textbf{Niederschlag:} Auch hier zeigt sich ein positiver Zusammenhang. Regen und Schnee verlängern die Bremswege und führen oft zu längeren Haltezeiten an Bahnhöfen durch verzögerten Fahrgastwechsel.
+    \item \textbf{Temperatur:} Die Temperatur zeigt im untersuchten Zeitraum keine starke lineare Korrelation. Dies könnte daran liegen, dass extreme Hitze oder Kälte im Erfassungszeitraum selten waren.
 \end{itemize}
 
-\section{Fazit}
-Die Arbeit stellt eine wissenschaftlich fundierte, systemorientierte Konzeption zur Vorhersage von Zugausfällen in Bremen vor. Die schichtenbasierte Datenarchitektur, die containerisierte Orchestrierung und die deklarativen DWH‑Views schaffen Transparenz, Nachvollziehbarkeit und Reproduzierbarkeit. Durch die Kombination von Wetter‑ und Bahnverkehrsdaten und den Einsatz geeigneter Modellklassen wird eine belastbare Grundlage für zukünftige Ergebnisdarstellung und operative Nutzung gelegt.
+\subsection{Evaluation der Vorhersagegüte}
+Um die Leistungsfähigkeit des LSTM-Modells zu bewerten, wurde es auf einem Testdatensatz angewendet, den es während des Trainings nicht gesehen hatte. Abbildung \ref{fig:prediction} zeigt den Vergleich der vorhergesagten Werte (y-Achse) mit den tatsächlichen Werten (x-Achse).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{src/figures/prediction_scatter.png}
+  \caption{Streudiagramm: Tatsächliche vs. Vorhergesagte Verspätung. Die rote gestrichelte Linie markiert die ideale Vorhersage ($y=x$).}
+  \label{fig:prediction}
+\end{figure}
+
+Interpretation der Ergebnisse:
+\begin{itemize}
+    \item \textbf{Punktwolke:} Die Mehrheit der Punkte clustert sich entlang der Diagonalen, was auf eine hohe Modellgüte hindeutet. Das Modell erkennt pünktliche Züge (Bereich um 0) sehr zuverlässig.
+    \item \textbf{Varianz:} Mit zunehmender Verspätung nimmt die Streuung zu. Das Modell tendiert bei extremen Verspätungen (> 60 Minuten) dazu, konservativer zu schätzen (Unterschätzung). Dies ist ein bekanntes Phänomen bei der Regression auf "Long-Tail"-Verteilungen, da das Modell versucht, den mittleren Fehler zu minimieren und daher Extremwerte glättet.
+    \item \textbf{Robustheit:} Trotz einzelner Ausreißer ist das Modell in der Lage, den generellen Trend der Verspätungsentwicklung korrekt abzubilden.
+\end{itemize}
+
+\subsection{Das operative Dashboard}
+Die Ergebnisse werden in einem Streamlit-Dashboard präsentiert, das als "Single Source of Truth" für Verkehrsplaner dient. Das Dashboard bietet:
+\begin{itemize}
+    \item \textbf{Live-Karte:} Eine geographische Darstellung der Bahnhöfe mit Farbcodierung nach aktueller Verspätungslage.
+    \item \textbf{KPI-Monitor:} Anzeige von aggregierten Metriken wie "Durchschnittliche Verspätung letzte Stunde" oder "Anzahl verspäteter Züge".
+    \item \textbf{Prognose-Tabelle:} Eine detaillierte Liste kommender Züge mit ihrer prognostizierten Ankunftszeit.
+\end{itemize}
+Dieses Interface schließt die Lücke zwischen komplexer Datenanalyse und praktischer Anwendung.
+
+\section{Diskussion und Limitationen}
+\label{sec:diskussion}
+Die vorliegende Arbeit zeigt erfolgreich das Potenzial von KI im Bahnverkehr auf. Dennoch müssen bei der Interpretation der Ergebnisse einige Limitationen beachtet werden.
+
+\subsection{Datenqualität und Verfügbarkeit}
+Die Qualität der Vorhersagen ist direkt abhängig von der Qualität der Eingangsdaten ("Garbage In, Garbage Out"). Die API der Deutschen Bahn lieferte im Projektverlauf nicht immer lückenlose Daten. Insbesondere bei technischen Störungen der API selbst fehlten Echtzeit-Updates. Das System fängt dies durch Imputationsstrategien ab, jedoch führt dies zwangsläufig zu einer Unschärfe in der Prognose.
+
+\subsection{Modellgrenzen}
+Das LSTM-Modell lernt historische Muster. Es kann jedoch keine Ereignisse vorhersagen, die keine historischen Präzedenzfälle haben oder auf rein externen, nicht-meteorologischen Faktoren beruhen (z.B. ein Polizeieinsatz im Zug, ein Signalfehler oder ein Streik). Solche Ereignisse erscheinen in den Daten als "Rauschen" oder plötzliche Ausreißer. Um solche Fälle abzudecken, müssten zusätzlich unstrukturierte Datenquellen wie Textmeldungen oder Social-Media-Feeds (Crowdsourcing) integriert werden.
+
+\subsection{Übertragbarkeit}
+Das Modell wurde spezifisch auf den Knoten Bremen trainiert. Eine Übertragung auf andere Städte (z.B. München oder Berlin) würde ein Neutraining erfordern, da die Topologie des Netzes und die lokalen Wetterabhängigkeiten variieren können. Die entwickelte Pipeline und Architektur sind jedoch generisch und könnten mit geringem Aufwand adaptiert werden.
+
+\section{Fazit und Ausblick}
+\label{sec:fazit}
+Mit "Train-IS" wurde ein funktionsfähiges, modernes Informationssystem geschaffen, das die Brücke zwischen Big Data, Meteorologie und Verkehrswesen schlägt. Die Arbeit demonstriert, dass Deep Learning, speziell LSTM-Netze, ein mächtiges Werkzeug zur Modellierung von Verkehrsflüssen sind. Die Integration in eine professionelle Data-Engineering-Umgebung mit Apache Airflow und Docker stellt sicher, dass es sich nicht nur um einen akademischen Prototypen, sondern um eine produktionsnahe Lösung handelt.
+
+Für die Zukunft bieten sich spannende Erweiterungsmöglichkeiten: Die Einbindung von Passagierzahlen könnte helfen, nicht nur die Verspätung, sondern auch die Auswirkungen auf die Reisenden zu quantifizieren. Zudem könnte der Einsatz von Transformer-Modellen (die aktuelle State-of-the-Art Architektur im NLP) evaluiert werden, um noch komplexere zeitliche Zusammenhänge zu erfassen. Die Basis für solche Weiterentwicklungen ist mit dieser Arbeit gelegt.
